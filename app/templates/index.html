@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Catalog - StreamApp{% endblock %}
+{% block content %}
+<h1>Videos</h1>
+{% if videos %}
+<div class="grid">
+    {% for video in videos %}
+    <a class="card" href="/watch/{{ video.id }}">
+        <div class="thumb">▶</div>
+        <div class="card-title">{{ video.title }}</div>
+        <div class="card-meta">{{ video.uploaded_at.strftime("%Y-%m-%d %H:%M") }}</div>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<p class="empty">No videos yet. <a href="/upload">Upload one</a> to get started.</p>
+{% endif %}
+{% endblock %}
