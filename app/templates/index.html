@@ -8,11 +8,18 @@
     <a class="card" href="/watch/{{ video.id }}">
         <div class="thumb">▶</div>
         <div class="card-title">{{ video.title }}</div>
-        <div class="card-meta">{{ video.uploaded_at.strftime("%Y-%m-%d %H:%M") }}</div>
+        <div class="card-meta">
+            {{ video.uploaded_at.strftime("%Y-%m-%d %H:%M") }}
+            {% if video.uploader %} · {{ video.uploader.username }}{% endif %}
+        </div>
     </a>
     {% endfor %}
 </div>
 {% else %}
-<p class="empty">No videos yet. <a href="/upload">Upload one</a> to get started.</p>
+<p class="empty">
+    No videos yet.
+    {% if user %}<a href="/upload">Upload one</a>{% else %}<a href="/login">Login</a> to upload one{% endif %}
+    to get started.
+</p>
 {% endif %}
 {% endblock %}

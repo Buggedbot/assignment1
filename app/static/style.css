@@ -13,6 +13,58 @@ body {
     background: #1a1a1a;
     border-bottom: 1px solid #2a2a2a;
 }
+.nav-left, .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.navbar a { color: #ccc; text-decoration: none; }
+.navbar a:hover { color: #fff; }
+.username { color: #888; font-size: 0.9rem; }
+.inline-form { display: inline; margin: 0; }
+.link-button {
+    background: none;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+}
+.link-button:hover { color: #fff; }
+.danger-button {
+    background: #7a1f28;
+    border: none;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin: 12px 0;
+}
+.danger-button:hover { background: #a02733; }
+.error {
+    background: #3a1418;
+    border: 1px solid #7a1f28;
+    color: #ffb4bb;
+    padding: 10px 14px;
+    border-radius: 6px;
+    max-width: 420px;
+}
+.title-list { display: flex; flex-direction: column; gap: 12px; }
+.title-card {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    background: #1c1c1c;
+    border-radius: 8px;
+    padding: 14px 16px;
+}
+.title-rank { color: #666; font-weight: 700; min-width: 2.2em; }
+.title-body { flex: 1; }
+.title-name { font-weight: 600; }
+.title-year { color: #999; font-weight: 400; }
+.title-genres { color: #e63946; font-size: 0.8rem; margin-top: 2px; }
+.title-synopsis { color: #aaa; font-size: 0.9rem; margin: 6px 0 0; }
+.title-rating { color: #f5c518; font-weight: 700; white-space: nowrap; }
 .brand {
     color: #fff;
     font-weight: 700;

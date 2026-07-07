@@ -3,5 +3,6 @@ __pycache__/
 .venv/
 venv/
 app.db
+.secret_key
 uploads/*
 !uploads/.gitkeep

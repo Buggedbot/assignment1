@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Login - StreamApp{% endblock %}
+{% block content %}
+<h1>Login</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form class="upload-form" action="/login" method="post">
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" required autocomplete="username">
+
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required autocomplete="current-password">
+
+    <button type="submit">Login</button>
+</form>
+<p class="hint">No account? <a href="/register">Sign up</a>.</p>
+{% endblock %}

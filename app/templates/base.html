@@ -4,12 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Video Streaming App{% endblock %}</title>
+    {% block head %}{% endblock %}
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
     <header class="navbar">
-        <a class="brand" href="/">StreamApp</a>
-        <a class="upload-link" href="/upload">Upload</a>
+        <nav class="nav-left">
+            <a class="brand" href="/">StreamApp</a>
+            <a href="/movies">Movies</a>
+            <a href="/anime">Anime</a>
+        </nav>
+        <nav class="nav-right">
+            {% if user %}
+            <a class="upload-link" href="/upload">Upload</a>
+            <span class="username">{{ user.username }}</span>
+            <form action="/logout" method="post" class="inline-form">
+                <button type="submit" class="link-button">Logout</button>
+            </form>
+            {% else %}
+            <a href="/login">Login</a>
+            <a class="upload-link" href="/register">Sign up</a>
+            {% endif %}
+        </nav>
     </header>
     <main class="container">
         {% block content %}{% endblock %}

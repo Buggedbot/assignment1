@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} - StreamApp{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<div class="title-list">
+    {% for t in titles %}
+    <div class="title-card">
+        <div class="title-rank">#{{ loop.index }}</div>
+        <div class="title-body">
+            <div class="title-name">{{ t.title }} <span class="title-year">({{ t.year }})</span></div>
+            <div class="title-genres">{{ t.genres }}</div>
+            <p class="title-synopsis">{{ t.synopsis }}</p>
+        </div>
+        <div class="title-rating">★ {{ "%.1f"|format(t.rating) }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
