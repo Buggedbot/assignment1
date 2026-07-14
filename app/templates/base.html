@@ -3,32 +3,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Video Streaming App{% endblock %}</title>
+    <title>{% block title %}StreamApp{% endblock %}</title>
     {% block head %}{% endblock %}
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
     <header class="navbar">
         <nav class="nav-left">
-            <a class="brand" href="/">StreamApp</a>
-            <a href="/movies">Movies</a>
-            <a href="/anime">Anime</a>
+            <a class="brand" href="/"><span class="brand-dot">▶</span> StreamApp</a>
+            <a class="nav-link" href="/movies">Movies</a>
+            <a class="nav-link" href="/anime">Anime</a>
         </nav>
+        <form class="search-form" action="/" method="get">
+            <input type="search" name="q" placeholder="Search videos…"
+                   value="{{ q if q is defined else '' }}" aria-label="Search videos">
+            <button type="submit" aria-label="Search">⌕</button>
+        </form>
         <nav class="nav-right">
             {% if user %}
-            <a class="upload-link" href="/upload">Upload</a>
-            <span class="username">{{ user.username }}</span>
+            <a class="btn btn-primary" href="/upload">⇪ Upload</a>
+            <a class="user-chip" href="/channel/{{ user.username }}">
+                <span class="avatar av-{{ (user.username|length) % 6 }}">{{ user.username[0]|upper }}</span>
+                {{ user.username }}
+            </a>
             <form action="/logout" method="post" class="inline-form">
                 <button type="submit" class="link-button">Logout</button>
             </form>
             {% else %}
-            <a href="/login">Login</a>
-            <a class="upload-link" href="/register">Sign up</a>
+            <a class="nav-link" href="/login">Login</a>
+            <a class="btn btn-primary" href="/register">Sign up</a>
             {% endif %}
         </nav>
     </header>
     <main class="container">
         {% block content %}{% endblock %}
     </main>
+    <footer class="footer">
+        StreamApp — upload, stream, discover. <a href="/docs">API docs</a>
+    </footer>
 </body>
 </html>

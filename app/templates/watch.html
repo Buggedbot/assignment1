@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_cards.html" import related_card %}
 {% block title %}{{ video.title }} - StreamApp{% endblock %}
 {% block head %}
     <meta property="og:type" content="video.other">
@@ -8,19 +9,74 @@
     <script type="application/ld+json">{{ json_ld | safe }}</script>
 {% endblock %}
 {% block content %}
-<h1>{{ video.title }}</h1>
-<video class="player" controls preload="metadata">
-    <source src="/stream/{{ video.id }}" type="{{ video.content_type }}">
-    Your browser does not support the video tag.
-</video>
-<p class="card-meta">
-    Uploaded {{ video.uploaded_at.strftime("%Y-%m-%d %H:%M") }}
-    {% if video.uploader %} by {{ video.uploader.username }}{% endif %}
-</p>
-{% if user and video.uploader_id == user.id %}
-<form action="/videos/{{ video.id }}/delete" method="post" class="inline-form">
-    <button type="submit" class="danger-button">Delete video</button>
-</form>
-{% endif %}
-<a href="/">&larr; Back to catalog</a>
+<div class="watch-layout">
+    <div class="watch-main">
+        <video class="player" controls preload="metadata"
+               {% if video.thumbnail %}poster="/thumbs/{{ video.id }}"{% endif %}>
+            <source src="/stream/{{ video.id }}" type="{{ video.content_type }}">
+            Your browser does not support the video tag.
+        </video>
+
+        <h1 class="watch-title">{{ video.title }}</h1>
+
+        <div class="watch-bar">
+            <a class="uploader-chip" href="/channel/{{ video.uploader.username }}"
+               {% if not video.uploader %}hidden{% endif %}>
+                {% if video.uploader %}
+                <span class="avatar av-{{ (video.uploader.username|length) % 6 }}">{{ video.uploader.username[0]|upper }}</span>
+                <span>{{ video.uploader.username }}</span>
+                {% endif %}
+            </a>
+            <div class="watch-actions">
+                <span class="stat-pill">👁 {{ video.views | views }} views</span>
+                <form action="/videos/{{ video.id }}/like" method="post" class="inline-form">
+                    <button type="submit" class="stat-pill like-button {% if liked %}liked{% endif %}">
+                        {% if liked %}♥{% else %}♡{% endif %} {{ likes }}
+                    </button>
+                </form>
+                {% if user and video.uploader_id == user.id %}
+                <form action="/videos/{{ video.id }}/delete" method="post" class="inline-form">
+                    <button type="submit" class="stat-pill danger">🗑 Delete</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="description-box">
+            <div class="vmeta">Uploaded {{ video.uploaded_at.strftime("%b %d, %Y") }}</div>
+            {% if video.description %}<p>{{ video.description }}</p>{% endif %}
+        </div>
+
+        <section class="comments">
+            <h2>{{ comments|length }} comment{{ '' if comments|length == 1 else 's' }}</h2>
+            {% if user %}
+            <form action="/videos/{{ video.id }}/comment" method="post" class="comment-form">
+                <span class="avatar av-{{ (user.username|length) % 6 }}">{{ user.username[0]|upper }}</span>
+                <input type="text" name="body" placeholder="Add a comment…" required maxlength="2000">
+                <button type="submit" class="btn btn-primary">Comment</button>
+            </form>
+            {% else %}
+            <p class="vmeta"><a href="/login">Login</a> to comment.</p>
+            {% endif %}
+            {% for comment in comments %}
+            <div class="comment">
+                <span class="avatar av-{{ (comment.user.username|length) % 6 }}">{{ comment.user.username[0]|upper }}</span>
+                <div>
+                    <div class="comment-head">
+                        <a class="comment-author" href="/channel/{{ comment.user.username }}">{{ comment.user.username }}</a>
+                        <span class="vmeta">{{ comment.created_at.strftime("%b %d, %Y %H:%M") }}</span>
+                    </div>
+                    <p class="comment-body">{{ comment.body }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+    </div>
+
+    <aside class="watch-side">
+        <h2 class="side-title">Up next</h2>
+        {% for r in related %}{{ related_card(r) }}{% endfor %}
+        {% if not related %}<p class="vmeta">No other videos yet.</p>{% endif %}
+    </aside>
+</div>
 {% endblock %}

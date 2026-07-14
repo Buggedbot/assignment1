@@ -1,17 +1,20 @@
 {% extends "base.html" %}
 {% block title %}{{ heading }} - StreamApp{% endblock %}
 {% block content %}
-<h1>{{ heading }}</h1>
-<div class="title-list">
+<h1 class="page-title">{{ heading }}</h1>
+<div class="poster-grid">
     {% for t in titles %}
-    <div class="title-card">
-        <div class="title-rank">#{{ loop.index }}</div>
-        <div class="title-body">
-            <div class="title-name">{{ t.title }} <span class="title-year">({{ t.year }})</span></div>
-            <div class="title-genres">{{ t.genres }}</div>
-            <p class="title-synopsis">{{ t.synopsis }}</p>
+    <div class="poster-card">
+        <div class="poster poster-{{ loop.index0 % 6 }}">
+            <span class="poster-initial">{{ t.title[0] }}</span>
+            <span class="poster-rank">#{{ loop.index }}</span>
+            <span class="poster-rating">★ {{ "%.1f"|format(t.rating) }}</span>
         </div>
-        <div class="title-rating">★ {{ "%.1f"|format(t.rating) }}</div>
+        <div class="poster-info">
+            <div class="vtitle">{{ t.title }}</div>
+            <div class="poster-sub">{{ t.year }} · {{ t.genres }}</div>
+            <p class="poster-synopsis">{{ t.synopsis }}</p>
+        </div>
     </div>
     {% endfor %}
 </div>

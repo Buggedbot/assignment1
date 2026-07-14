@@ -1,0 +1,48 @@
+{% macro video_card(video) %}
+<a class="vcard" href="/watch/{{ video.id }}">
+    <div class="vthumb">
+        {% if video.thumbnail %}
+        <img src="/thumbs/{{ video.id }}" alt="" loading="lazy">
+        {% else %}
+        <div class="vthumb-ph">▶</div>
+        {% endif %}
+        {% if video.duration_seconds is not none %}
+        <span class="vduration">{{ video.duration_seconds | duration }}</span>
+        {% endif %}
+    </div>
+    <div class="vinfo">
+        <span class="avatar av-{{ (video.uploader.username|length) % 6 if video.uploader else 0 }}">
+            {{- video.uploader.username[0]|upper if video.uploader else '?' -}}
+        </span>
+        <div class="vtext">
+            <div class="vtitle">{{ video.title }}</div>
+            <div class="vmeta">
+                {{ video.uploader.username if video.uploader else 'unknown' }}<br>
+                {{ video.views | views }} views · {{ video.uploaded_at.strftime("%b %d, %Y") }}
+            </div>
+        </div>
+    </div>
+</a>
+{% endmacro %}
+
+{% macro related_card(video) %}
+<a class="rcard" href="/watch/{{ video.id }}">
+    <div class="rthumb">
+        {% if video.thumbnail %}
+        <img src="/thumbs/{{ video.id }}" alt="" loading="lazy">
+        {% else %}
+        <div class="vthumb-ph small">▶</div>
+        {% endif %}
+        {% if video.duration_seconds is not none %}
+        <span class="vduration">{{ video.duration_seconds | duration }}</span>
+        {% endif %}
+    </div>
+    <div class="rtext">
+        <div class="rtitle">{{ video.title }}</div>
+        <div class="vmeta">
+            {{ video.uploader.username if video.uploader else 'unknown' }} ·
+            {{ video.views | views }} views
+        </div>
+    </div>
+</a>
+{% endmacro %}

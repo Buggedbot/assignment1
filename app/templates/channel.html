@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_cards.html" import video_card %}
+{% block title %}{{ owner.username }} - StreamApp{% endblock %}
+{% block content %}
+<div class="channel-header">
+    <span class="avatar avatar-xl av-{{ (owner.username|length) % 6 }}">{{ owner.username[0]|upper }}</span>
+    <div>
+        <h1 class="page-title">{{ owner.username }}</h1>
+        <p class="vmeta">
+            Joined {{ owner.created_at.strftime("%b %Y") }} ·
+            {{ videos|length }} video{{ '' if videos|length == 1 else 's' }} ·
+            {{ total_views | views }} total views
+        </p>
+    </div>
+</div>
+{% if videos %}
+<div class="vgrid">
+    {% for video in videos %}{{ video_card(video) }}{% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">▶</div>
+    <p>This channel has no videos yet.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -4,12 +4,17 @@ Guidance for Claude Code when working in this repository.
 
 ## Project
 
-A video streaming web app: users register/login, upload videos, and stream
-them with seek support. Includes curated "Popular Movies" and "Popular Anime"
-browse sections backed by the database.
+A video streaming web app: users register/login, upload videos (thumbnails
+and durations auto-generated via ffmpeg), and stream them with seek support.
+Videos have view counts, likes, and comments; users have channel pages; the
+navbar has title search. Includes curated "Popular Movies" and "Popular
+Anime" browse sections backed by the database.
 
 Stack: **FastAPI + SQLAlchemy (SQLite) + Jinja2 templates**, no frontend
-framework. Videos are stored on the local filesystem under `uploads/`.
+framework. Videos are stored on the local filesystem under `uploads/`,
+thumbnails under `uploads/thumbs/`. ffmpeg comes from the `imageio-ffmpeg`
+wheel — no system install; both helpers in `app/media.py` fail soft, so
+videos work without thumbnails/durations if ffmpeg is unavailable.
 
 ## Commands
 
@@ -34,21 +39,28 @@ There is no test suite yet; verify changes manually with `curl` or a browser.
   middleware (CSP, nosniff, frame deny), router registration.
 - `app/database.py` — engine, `SessionLocal`, `get_db` dependency, paths
   (`UPLOAD_DIR`, `DB_PATH`).
-- `app/models.py` — `User`, `Video` (owned by a user), `CatalogTitle`
-  (kind = `movie` | `anime`).
+- `app/models.py` — `User`, `Video` (owned by a user; has description,
+  views, duration, thumbnail), `Comment`, `Like` (unique per user+video),
+  `CatalogTitle` (kind = `movie` | `anime`).
+- `app/media.py` — thumbnail extraction + duration probing via
+  imageio-ffmpeg; `format_duration` is exposed as the `duration` Jinja
+  filter (`views` filter lives in `app/templating.py`).
 - `app/security.py` — PBKDF2 password hashing, login throttling
   (5 failures → 5-minute lockout), `get_current_user`, magic-byte
   validation of uploads (`sniff_video_signature`).
 - `app/seed_data.py` — curated movie/anime rows, inserted only when
   `catalog_titles` is empty.
 - `app/routers/auth.py` — register/login/logout.
-- `app/routers/videos.py` — catalog page, upload (login required, 500MB cap,
-  content sniffing), watch page (emits Open Graph tags + schema.org
-  JSON-LD), range-request streaming (`/stream/{id}`), owner-only delete.
+- `app/routers/videos.py` — home/search, channel pages, upload (login
+  required, 500MB cap, content sniffing, thumbnail/duration generation),
+  watch page (view counting, likes, comments, related videos, Open Graph +
+  schema.org JSON-LD), `/thumbs/{id}`, range-request streaming
+  (`/stream/{id}`), like/comment/delete POST actions.
 - `app/routers/catalog.py` — `/movies`, `/anime` pages and the JSON API
   (`/api/videos`, `/api/titles?kind=movie|anime`).
-- `app/templates/`, `app/static/` — Jinja2 pages extending `base.html`,
-  single dark-theme stylesheet.
+- `app/templates/`, `app/static/` — Jinja2 pages extending `base.html`;
+  `_cards.html` holds the shared `video_card`/`related_card` macros; single
+  dark-theme stylesheet using CSS custom properties.
 
 ## Conventions & gotchas
 

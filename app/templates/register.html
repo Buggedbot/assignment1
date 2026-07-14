@@ -1,19 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Sign up - StreamApp{% endblock %}
 {% block content %}
-<h1>Create an account</h1>
-{% if error %}<p class="error">{{ error }}</p>{% endif %}
-<form class="upload-form" action="/register" method="post">
-    <label for="username">Username</label>
-    <input type="text" id="username" name="username" required minlength="3" maxlength="50"
-           pattern="[a-zA-Z0-9_]+" title="Letters, digits, and underscore only"
-           autocomplete="username">
+<div class="form-card">
+    <h1 class="page-title">Create an account</h1>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <form class="stacked-form" action="/register" method="post">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required minlength="3" maxlength="50"
+               pattern="[a-zA-Z0-9_]+" title="Letters, digits, and underscore only"
+               autocomplete="username">
 
-    <label for="password">Password</label>
-    <input type="password" id="password" name="password" required minlength="8"
-           autocomplete="new-password">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required minlength="8"
+               autocomplete="new-password">
 
-    <button type="submit">Sign up</button>
-</form>
-<p class="hint">Already have an account? <a href="/login">Login</a>.</p>
+        <button type="submit" class="btn btn-primary btn-lg">Sign up</button>
+    </form>
+    <p class="vmeta">Already have an account? <a href="/login">Login</a>.</p>
+</div>
 {% endblock %}

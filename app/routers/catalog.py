@@ -49,11 +49,15 @@ def api_videos(db: Session = Depends(get_db)):
         {
             "id": v.id,
             "title": v.title,
+            "description": v.description,
             "content_type": v.content_type,
             "size": v.size,
+            "views": v.views,
+            "duration_seconds": v.duration_seconds,
             "uploaded_at": v.uploaded_at.isoformat(),
             "uploader": v.uploader.username if v.uploader else None,
             "stream_url": f"/stream/{v.id}",
+            "thumbnail_url": f"/thumbs/{v.id}" if v.thumbnail else None,
         }
         for v in videos
     ]

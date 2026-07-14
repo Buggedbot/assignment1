@@ -25,4 +25,5 @@ def get_db():
 
 def init_db() -> None:
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    (UPLOAD_DIR / "thumbs").mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)

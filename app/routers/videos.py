@@ -3,11 +3,13 @@ import re
 import uuid
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.database import UPLOAD_DIR, get_db
-from app.models import Video
+from app.media import THUMB_DIR, generate_thumbnail, probe_duration
+from app.models import Comment, Like, User, Video
 from app.security import get_current_user, sniff_video_signature
 from app.templating import templates
 
@@ -21,6 +23,7 @@ ALLOWED_CONTENT_TYPES = {
 }
 CHUNK_SIZE = 1024 * 1024  # 1MB
 MAX_UPLOAD_BYTES = 500 * 1024 * 1024  # 500MB
+MAX_COMMENT_LENGTH = 2000
 
 
 def safe_title(filename: str) -> str:
@@ -29,12 +32,49 @@ def safe_title(filename: str) -> str:
     return re.sub(r"\s+", " ", name).strip()[:200] or "Untitled"
 
 
+def like_count(db: Session, video_id: int) -> int:
+    return db.query(func.count(Like.id)).filter(Like.video_id == video_id).scalar()
+
+
 @router.get("/")
-def index(request: Request, db: Session = Depends(get_db)):
-    videos = db.query(Video).order_by(Video.uploaded_at.desc()).all()
+def index(request: Request, q: str = "", db: Session = Depends(get_db)):
+    query = db.query(Video)
+    q = q.strip()
+    if q:
+        query = query.filter(Video.title.ilike(f"%{q}%"))
+    videos = query.order_by(Video.uploaded_at.desc()).all()
     return templates.TemplateResponse(
         "index.html",
-        {"request": request, "videos": videos, "user": get_current_user(request, db)},
+        {
+            "request": request,
+            "videos": videos,
+            "q": q,
+            "user": get_current_user(request, db),
+        },
+    )
+
+
+@router.get("/channel/{username}")
+def channel(username: str, request: Request, db: Session = Depends(get_db)):
+    owner = db.query(User).filter(User.username == username).first()
+    if owner is None:
+        raise HTTPException(status_code=404, detail="No such user")
+    videos = (
+        db.query(Video)
+        .filter(Video.uploader_id == owner.id)
+        .order_by(Video.uploaded_at.desc())
+        .all()
+    )
+    total_views = sum(v.views for v in videos)
+    return templates.TemplateResponse(
+        "channel.html",
+        {
+            "request": request,
+            "owner": owner,
+            "videos": videos,
+            "total_views": total_views,
+            "user": get_current_user(request, db),
+        },
     )
 
 
@@ -53,6 +93,7 @@ async def upload_video(
     request: Request,
     file: UploadFile,
     title: str = Form(None),
+    description: str = Form(""),
     db: Session = Depends(get_db),
 ):
     user = get_current_user(request, db)
@@ -70,7 +111,8 @@ async def upload_video(
         )
 
     ext = ALLOWED_CONTENT_TYPES[file.content_type]
-    stored_filename = f"{uuid.uuid4().hex}{ext}"
+    stem = uuid.uuid4().hex
+    stored_filename = f"{stem}{ext}"
     dest_path = UPLOAD_DIR / stored_filename
 
     size = 0
@@ -92,15 +134,18 @@ async def upload_video(
 
     video = Video(
         title=(title or "").strip()[:200] or safe_title(file.filename or "Untitled"),
+        description=description.strip()[:5000],
         filename=stored_filename,
         content_type=file.content_type,
         size=size,
         uploader_id=user.id,
+        duration_seconds=probe_duration(dest_path),
+        thumbnail=generate_thumbnail(dest_path, stem),
     )
     db.add(video)
     db.commit()
 
-    return RedirectResponse(url="/", status_code=303)
+    return RedirectResponse(url=f"/watch/{video.id}", status_code=303)
 
 
 @router.get("/watch/{video_id}")
@@ -109,20 +154,98 @@ def watch(video_id: int, request: Request, db: Session = Depends(get_db)):
     if video is None:
         raise HTTPException(status_code=404, detail="Video not found")
 
+    video.views += 1
+    db.commit()
+
     user = get_current_user(request, db)
+    comments = (
+        db.query(Comment)
+        .filter(Comment.video_id == video.id)
+        .order_by(Comment.created_at.desc())
+        .all()
+    )
+    liked = bool(
+        user
+        and db.query(Like)
+        .filter(Like.video_id == video.id, Like.user_id == user.id)
+        .first()
+    )
+    related = (
+        db.query(Video)
+        .filter(Video.id != video.id)
+        .order_by(Video.views.desc())
+        .limit(8)
+        .all()
+    )
     # schema.org VideoObject (JSON-LD) so the page is machine-readable
     json_ld = json.dumps({
         "@context": "https://schema.org",
         "@type": "VideoObject",
         "name": video.title,
+        "description": video.description or video.title,
         "uploadDate": video.uploaded_at.isoformat(),
         "contentUrl": str(request.url_for("stream_video", video_id=video.id)),
         "encodingFormat": video.content_type,
+        "interactionStatistic": {
+            "@type": "InteractionCounter",
+            "interactionType": {"@type": "WatchAction"},
+            "userInteractionCount": video.views,
+        },
     }).replace("<", "\\u003c")  # prevent </script> breakout inside the JSON-LD block
     return templates.TemplateResponse(
         "watch.html",
-        {"request": request, "video": video, "user": user, "json_ld": json_ld},
+        {
+            "request": request,
+            "video": video,
+            "user": user,
+            "comments": comments,
+            "liked": liked,
+            "likes": like_count(db, video.id),
+            "related": related,
+            "json_ld": json_ld,
+        },
     )
+
+
+@router.post("/videos/{video_id}/like")
+def toggle_like(video_id: int, request: Request, db: Session = Depends(get_db)):
+    user = get_current_user(request, db)
+    if user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    if db.get(Video, video_id) is None:
+        raise HTTPException(status_code=404, detail="Video not found")
+
+    existing = (
+        db.query(Like)
+        .filter(Like.video_id == video_id, Like.user_id == user.id)
+        .first()
+    )
+    if existing:
+        db.delete(existing)
+    else:
+        db.add(Like(video_id=video_id, user_id=user.id))
+    db.commit()
+    return RedirectResponse(url=f"/watch/{video_id}", status_code=303)
+
+
+@router.post("/videos/{video_id}/comment")
+def add_comment(
+    video_id: int,
+    request: Request,
+    body: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    user = get_current_user(request, db)
+    if user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    if db.get(Video, video_id) is None:
+        raise HTTPException(status_code=404, detail="Video not found")
+
+    body = body.strip()[:MAX_COMMENT_LENGTH]
+    if body:
+        db.add(Comment(video_id=video_id, user_id=user.id, body=body))
+        db.commit()
+    return RedirectResponse(url=f"/watch/{video_id}", status_code=303)
 
 
 @router.post("/videos/{video_id}/delete")
@@ -138,9 +261,22 @@ def delete_video(video_id: int, request: Request, db: Session = Depends(get_db))
         raise HTTPException(status_code=403, detail="You can only delete your own videos")
 
     (UPLOAD_DIR / video.filename).unlink(missing_ok=True)
+    if video.thumbnail:
+        (THUMB_DIR / video.thumbnail).unlink(missing_ok=True)
     db.delete(video)
     db.commit()
     return RedirectResponse(url="/", status_code=303)
+
+
+@router.get("/thumbs/{video_id}")
+def thumbnail(video_id: int, db: Session = Depends(get_db)):
+    video = db.get(Video, video_id)
+    if video is None or not video.thumbnail:
+        raise HTTPException(status_code=404, detail="No thumbnail")
+    thumb_path = (THUMB_DIR / video.thumbnail).resolve()
+    if not thumb_path.is_relative_to(THUMB_DIR.resolve()) or not thumb_path.is_file():
+        raise HTTPException(status_code=404, detail="No thumbnail")
+    return FileResponse(thumb_path, media_type="image/jpeg")
 
 
 @router.get("/stream/{video_id}")

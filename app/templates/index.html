@@ -1,25 +1,31 @@
 {% extends "base.html" %}
-{% block title %}Catalog - StreamApp{% endblock %}
+{% from "_cards.html" import video_card %}
+{% block title %}{% if q %}Search: {{ q }}{% else %}Home{% endif %} - StreamApp{% endblock %}
 {% block content %}
-<h1>Videos</h1>
+{% if q %}
+<h1 class="page-title">Results for “{{ q }}”</h1>
+{% else %}
+<h1 class="page-title">Latest videos</h1>
+{% endif %}
 {% if videos %}
-<div class="grid">
-    {% for video in videos %}
-    <a class="card" href="/watch/{{ video.id }}">
-        <div class="thumb">▶</div>
-        <div class="card-title">{{ video.title }}</div>
-        <div class="card-meta">
-            {{ video.uploaded_at.strftime("%Y-%m-%d %H:%M") }}
-            {% if video.uploader %} · {{ video.uploader.username }}{% endif %}
-        </div>
-    </a>
-    {% endfor %}
+<div class="vgrid">
+    {% for video in videos %}{{ video_card(video) }}{% endfor %}
+</div>
+{% elif q %}
+<div class="empty-state">
+    <div class="empty-icon">⌕</div>
+    <p>No videos match “{{ q }}”.</p>
+    <a class="btn btn-ghost" href="/">Clear search</a>
 </div>
 {% else %}
-<p class="empty">
-    No videos yet.
-    {% if user %}<a href="/upload">Upload one</a>{% else %}<a href="/login">Login</a> to upload one{% endif %}
-    to get started.
-</p>
+<div class="empty-state">
+    <div class="empty-icon">▶</div>
+    <p>No videos yet.</p>
+    {% if user %}
+    <a class="btn btn-primary" href="/upload">Upload the first video</a>
+    {% else %}
+    <a class="btn btn-primary" href="/register">Sign up to upload</a>
+    {% endif %}
+</div>
 {% endif %}
 {% endblock %}
